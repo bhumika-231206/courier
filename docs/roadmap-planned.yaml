@@ -1,0 +1,66 @@
+# docs/roadmap-planned.yaml
+# ──────────────────────────────────────────────────────────────────
+# Editorial source for the "Planned" rows of the Courier roadmap.
+# Shipped rows come from CHANGELOG.md; bugs from gh issues; this
+# file captures intent that isn't yet in either place.
+#
+# When a feature ships, add it to CHANGELOG.md and it'll auto-appear
+# as Shipped in the rendered roadmap. Optionally remove the row
+# here for cleanliness (not required — the renderer drops duplicates).
+# ──────────────────────────────────────────────────────────────────
+
+releases:
+  v0.9:
+    target: TBD
+    theme: Trust levels — graduated agent autonomy
+    features:
+      - area: infra
+        label: "Configurable trust levels: read / file / correspond / manage"
+        notes: Server-side capability gating beneath the model — tier-filtered list_tools, loud denials, agent cannot self-escalate, setup defaults to 'file'. Spec at docs/superpowers/specs/2026-06-10-courier-v0.9-trust-levels.md. Tiers mirror how Courier's own operators extended autonomy over two months of production use.
+        issue: 66
+      - area: infra
+        label: Tier modifiers — outbound send allowlist + daily send cap
+        notes: Stretch; may slip to v0.9.x
+
+  v0.10:
+    target: TBD
+    theme: Docs / first-run polish
+    features:
+      - area: infra
+        label: mkdocs documentation site
+      - area: infra
+        label: courier setup UX improvements
+      - area: infra
+        label: README security / threat-model section
+
+  v1.0:
+    target: TBD
+    theme: Public announcement
+    features:
+      - area: infra
+        label: HN Show + blog post ("Your AI Agent Deserves Its Own Email Client")
+
+# Out-of-release standing intentions — enhancement-labeled, no target.
+# These surface in the roadmap as 💡 rows, not 📋.
+enhancements:
+  - area: infra
+    label: Fake JMAP harness + replay mode
+  - area: infra
+    label: Exponential backoff on JMAP/CalDAV network errors
+  - area: calendar
+    label: Per-occurrence recurrence editing (RECURRENCE-ID overrides)
+    issue: 50
+  - area: calendar
+    label: iTIP REQUEST follow-ups — SEQUENCE bump on update, CANCEL on delete
+  - area: email
+    label: Triage calibration wizard
+    issue: 5
+  - area: multi-account
+    label: Gmail / Workspace provider
+    issue: 2
+  - area: multi-account
+    label: iCloud provider
+    issue: 3
+  - area: multi-account
+    label: Exchange / Graph provider
+    issue: 1
