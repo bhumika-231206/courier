@@ -24,14 +24,34 @@ releases:
 
   v0.10:
     target: TBD
-    theme: Docs / first-run polish
+    theme: First-run & non-technical users
     features:
       - area: infra
-        label: mkdocs documentation site
+        label: Env-var credentials + non-interactive setup flags
+        notes: COURIER_API_TOKEN / COURIER_APP_PASSWORD / COURIER_ACCOUNT + `courier setup --non-interactive`. Foundation for the MCPB extension, agent-assisted setup, and CI. Extends the COURIER_CONFIG_DIR pattern from PR #41.
       - area: infra
-        label: courier setup UX improvements
+        label: Guided credential flow (courier setup v2)
+        notes: Opens the exact Fastmail pages, validates each credential live the moment it's pasted, detects missing scopes, friendly error mapping — loud errors applied to onboarding.
+      - area: infra
+        label: courier install — writes the MCP entry into Claude Desktop / Claude Code / Cursor configs
+        notes: Auto-detect config paths per OS, safe merge with backup, idempotent, --dry-run. Nobody hand-edits mcpServers JSON.
+      - area: infra
+        label: Claude Desktop Extension (.mcpb bundle)
+        notes: One-click install, credentials via form UI stored in the OS keychain, no terminal. Research spike first — format is evolving. The headline deliverable.
+      - area: infra
+        label: Agent-assisted setup doc (AGENT-SETUP.md + llms.txt)
+        notes: A setup guide written for the user's agent — "paste this into Claude and say 'set this up for me'."
+      - area: infra
+        label: Opt-in keychain credential storage (courier secure)
+        notes: keyring-backed, optional extra; plaintext stays supported (headless/launchd constraint on cron machines).
+      - area: infra
+        label: mkdocs documentation site with a no-terminal quickstart
+        notes: Screenshot-driven 15-minute path, credentials guide, auto-generated tool reference, trust-levels + threat-model pages. GH Pages deploy.
       - area: infra
         label: README security / threat-model section
+      - area: infra
+        label: Cold-install usability test (release gate for v1.0)
+        notes: A fresh user installs from nothing while friction is logged; fixes fold back before v1.0.
 
   v1.0:
     target: TBD
