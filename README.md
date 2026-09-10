@@ -43,6 +43,15 @@ courier today
 courier free
 ```
 
+**mcp 2.x:** Courier 0.8.5+ pins `mcp>=1.28,<2`. Releases before 0.8.5
+declared `mcp>=1.0`, so an unpinned `uvx` / `pip` install can pull mcp 2.x
+and crash `courier-mcp` on import (`Server` has no `list_tools`). Upgrade
+to 0.8.5+, or pin the extra while you wait:
+
+```bash
+uvx --from ai-courier --with 'mcp>=1.12,<2' courier-mcp
+```
+
 ## As an MCP Server
 
 Add to your Claude configuration:
