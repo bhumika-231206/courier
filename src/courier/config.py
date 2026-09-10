@@ -115,7 +115,14 @@ class CourierConfig:
                 for d in self.delegate_accounts
             ],
         }
-        path.write_text(json.dumps(data, indent=2))
+        # Create/truncate at 0o600 so tokens aren't world-readable even
+        # briefly. chmod again covers a pre-existing looser file (O_CREAT
+        # mode only applies on create, and is masked by umask).
+        payload = json.dumps(data, indent=2)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(payload)
+        os.chmod(path, 0o600)
 
     def get_account(self, account_id: str | None = None) -> AccountConfig:
         """Get account config by ID, or default."""

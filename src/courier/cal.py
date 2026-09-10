@@ -72,6 +72,8 @@ class Event:
             result["calendar"] = self.calendar_name
         if self.attendees:
             result["attendees"] = self.attendees
+        if self.organizer:
+            result["organizer"] = self.organizer
         if self.status and self.status != "CONFIRMED":
             result["status"] = self.status
         if self.is_all_day:
@@ -243,16 +245,8 @@ class CalDAVClient:
         elif hasattr(comp, "duration"):
             end = start + comp.duration.value
 
-        attendees = []
-        if hasattr(comp, "attendee"):
-            att_list = comp.attendee if isinstance(comp.attendee, list) else [comp.attendee]
-            for att in att_list:
-                addr = str(att.value).replace("mailto:", "").replace("MAILTO:", "")
-                attendees.append(addr)
-
-        organizer = ""
-        if hasattr(comp, "organizer"):
-            organizer = str(comp.organizer.value).replace("mailto:", "").replace("MAILTO:", "")
+        raw_ical = getattr(vevent, "data", None)
+        attendees, organizer = self._collect_attendees_and_organizer(comp, raw_ical)
 
         # RFC 5545 §3.8.2.7: TRANSP defaults to OPAQUE when absent.
         transp = (
@@ -753,20 +747,93 @@ END:VCALENDAR"""
     # ── v0.5.2.1: iTIP REPLY generator (Phase C.2) ─────────────────────
 
     @staticmethod
+    def _strip_mailto(value: Any) -> str:
+        text = str(value).strip()
+        if text.lower().startswith("mailto:"):
+            return text[7:]
+        return text
+
+    @staticmethod
+    def _email_from_ical_prop(line: str) -> str:
+        """Pull the email out of an ATTENDEE/ORGANIZER content line."""
+        idx = line.lower().find("mailto:")
+        if idx >= 0:
+            return line[idx + 7 :].strip()
+        if ":" in line:
+            return line.split(":", 1)[1].strip()
+        return ""
+
+    @staticmethod
+    def _vobject_lines(comp: Any, name: str) -> list[Any]:
+        """All ContentLines for a property.
+
+        vobject exposes ``comp.attendee`` as the *first* ContentLine only
+        — not a list — so ``hasattr`` + getattr silently invented
+        one-person meetings (Sep 2026 production bug). ``comp.contents``
+        is the full list. Same pattern for ``organizer``.
+        """
+        contents = getattr(comp, "contents", None)
+        if isinstance(contents, dict) and name in contents:
+            lines = contents[name]
+            return list(lines) if isinstance(lines, (list, tuple)) else [lines]
+        val = getattr(comp, name, None)
+        if val is None:
+            return []
+        return val if isinstance(val, list) else [val]
+
+    @staticmethod
+    def _collect_attendees_and_organizer(
+        comp: Any | None, raw_ical: str | None = None,
+    ) -> tuple[list[str], str]:
+        """Collect every ATTENDEE and the ORGANIZER from a vEvent.
+
+        Prefers an RFC 5545 unfolded walk of ``raw_ical`` when present
+        (same source of truth as RSVP/update). Falls back to vobject
+        ``contents``, never ``comp.attendee``.
+        """
+        if raw_ical:
+            attendees: list[str] = []
+            organizer = ""
+            for line in CalDAVClient._unfold_ical_lines(raw_ical):
+                s = line.rstrip("\r")
+                prop = s.split(":", 1)[0].split(";", 1)[0].upper()
+                if prop == "ATTENDEE":
+                    addr = CalDAVClient._email_from_ical_prop(s)
+                    if addr:
+                        attendees.append(addr)
+                elif prop == "ORGANIZER":
+                    addr = CalDAVClient._email_from_ical_prop(s)
+                    if addr:
+                        organizer = addr
+            return attendees, organizer
+
+        if comp is None:
+            return [], ""
+
+        attendees = []
+        for att in CalDAVClient._vobject_lines(comp, "attendee"):
+            addr = CalDAVClient._strip_mailto(getattr(att, "value", att))
+            if addr:
+                attendees.append(addr)
+        organizer = ""
+        org_lines = CalDAVClient._vobject_lines(comp, "organizer")
+        if org_lines:
+            organizer = CalDAVClient._strip_mailto(
+                getattr(org_lines[0], "value", org_lines[0])
+            )
+        return attendees, organizer
+
+    @staticmethod
     def _extract_organizer_email(ical_text: str) -> str | None:
         """Extract the organizer's email from an ``ORGANIZER`` line.
 
         Handles both bare (``ORGANIZER:mailto:…``) and parameter-laden
-        (``ORGANIZER;CN="Alice":mailto:…``) forms. Case-insensitive on
-        the ``mailto:`` scheme. Returns ``None`` if no ORGANIZER present.
+        (``ORGANIZER;CN="Alice":mailto:…``) forms. Unfolds first (RFC
+        5545 §3.1) so a folded ORGANIZER is not missed. Case-insensitive
+        on the ``mailto:`` scheme. Returns ``None`` if no ORGANIZER present.
         """
-        for line in ical_text.splitlines():
-            line = line.rstrip("\r")
-            if line.startswith("ORGANIZER:") or line.startswith("ORGANIZER;"):
-                idx = line.lower().find("mailto:")
-                if idx >= 0:
-                    return line[idx + len("mailto:"):].strip()
-        return None
+        _, organizer = CalDAVClient._collect_attendees_and_organizer(None, ical_text)
+        return organizer or None
 
     @staticmethod
     def _extract_event_summary(ical_text: str) -> str:

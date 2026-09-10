@@ -33,6 +33,28 @@ All notable changes to Courier are documented here. Format loosely based on
   or remove the poll launchd job before (or immediately after) loading
   `net.jperry.courier-watch`.
 
+## [0.8.5] — 2026-09-10
+
+**Office reliability and public-install safety.**
+
+### Security
+- **`config.json` mode `0600`.** `CourierConfig.save()` creates the parent
+  directory and writes the file owner-only (and chmods a pre-existing
+  looser file), so JMAP tokens and CalDAV app passwords are not
+  world-readable.
+
+### Fixed
+- **MCP SDK pin** — `mcp>=1.0` resolved to mcp 2.x on a cold `pip`/`uvx`
+  install and crashed `courier-mcp` at import (`Server` has no
+  `list_tools`). Dependency is now `mcp>=1.28,<2`.
+- **Multi-attendee / organizer parse** (production, Sep 2026). vobject
+  exposes `comp.attendee` as the *first* ContentLine only, not a list —
+  calendar reads invented one-person "mystery" meetings. All `ATTENDEE`
+  lines and the `ORGANIZER` are collected via `contents` or an RFC 5545
+  unfolded walk of the raw iCal. `_extract_organizer_email` unfolds
+  before matching so a folded ORGANIZER is not missed. `Event.summary_dict`
+  now includes `organizer` when present.
+
 ## [0.8.4] — 2026-06-10
 
 **Appends that never clobber.**
