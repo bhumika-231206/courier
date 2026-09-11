@@ -1144,8 +1144,8 @@ class JMAPClient:
         """Find a single contact by email address (closes #40, Phase 1).
 
         Returns ``None`` (not an error) when no contact has this address —
-        unknown senders are normal, and the Joan/Don use case calls this
-        per-sender so it must degrade gracefully.
+        unknown senders are normal, and callers that look up every
+        sender must degrade gracefully.
 
         Uses ``ContactCard/query`` with the ``email`` filter (RFC 9610 §3.2.2)
         chained into ``ContactCard/get`` for the matched card.
@@ -1357,7 +1357,7 @@ class JMAPClient:
         are fetched and preserved). Omitted fields are untouched.
 
         The notes round-trip preserves whatever convention the note carries
-        (e.g. the ``[[vault-wikilink]]`` pattern) — but a ``notes=`` value
+        (e.g. wiki-style ``[[links]]``) — but a ``notes=`` value
         replaces the whole note; read first if you mean to append.
         """
         account_id = self._require_contacts_account()

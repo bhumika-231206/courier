@@ -21,6 +21,7 @@ from .config import CourierConfig
 from .jmap import JMAPClient
 from .state import StateStore
 from .triage import classify_batch
+from .trust import TrustDeniedError, require, tools_visible_at
 
 # ── Server setup ─────────────────────────────────────────────────────
 
@@ -83,7 +84,13 @@ app = Server(
         "working-hours/days constraints.\n"
         "\n"
         "Errors are loud: tools raise on failure with messages that tell you "
-        "what's configured and what to do. Do not assume silent fallbacks."
+        "what's configured and what to do. Do not assume silent fallbacks.\n"
+        "\n"
+        "Trust levels (v0.9): write tools are gated by trust_level in "
+        "config.json (read < file < correspond < manage). list_tools only "
+        "returns tools the current tier allows. An agent cannot raise its "
+        "own trust level — a human edits the config. courier_status reports "
+        "the active tier."
     ),
 )
 _config: CourierConfig | None = None
@@ -320,7 +327,10 @@ def _text(data: Any) -> list[TextContent]:
 
 
 def _ensure_list(value: Any) -> list:
-    """Coerce a value to a list. Handles Cowork runtime serializing arrays as strings."""
+    """Coerce a value to a list.
+
+    Some MCP runtimes serialize arrays as JSON strings; accept both.
+    """
     if isinstance(value, list):
         return value
     if isinstance(value, str):
@@ -709,8 +719,9 @@ TOOLS = [
         description=(
             "List the account's verified sending identities (id, name, email). "
             "Any of these can be used as the `from` on email_send / email_reply / "
-            "email_forward / email_draft. Identities are managed in Fastmail "
-            "Settings → Sending identities."
+            "email_forward / email_draft. Identities are managed in "
+            "your provider's sending-identity settings "
+            "(Fastmail: Settings → Sending identities)."
         ),
         inputSchema={"type": "object", "properties": {}},
     ),
@@ -809,8 +820,8 @@ TOOLS = [
         description=(
             "Find time slots free across multiple calendars (primary + delegates). "
             "Unions busy intervals from all requested accounts and applies working-hours "
-            "constraints. Useful for scheduling across two or more accounts without reaching for "
-            "Fantastical. Each account must be configured (primary via `courier setup` "
+            "constraints. Useful for scheduling across two or more accounts. "
+            "Each account must be configured (primary via `courier setup` "
             "or delegate via `courier add-delegate`)."
         ),
         inputSchema={
@@ -1175,7 +1186,7 @@ TOOLS = [
                 "title": {"type": "string", "description": "Job title"},
                 "notes": {
                     "type": "string",
-                    "description": "Free-text notes (vault wikilinks like [[name]] welcome)",
+                    "description": "Free-text notes",
                 },
             },
             "required": ["name"],
@@ -1248,12 +1259,13 @@ TOOLS = [
 
 @app.list_tools()
 async def list_tools() -> list[Tool]:
-    return TOOLS
+    return tools_visible_at(TOOLS, _get_config().trust_level)
 
 
 @app.call_tool()
 async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
     try:
+        require(_get_config().trust_level, name, arguments)
         # ── Email read tools ─────────────────────────────────────
         if name == "email_inbox":
             jmap = await _get_jmap()
@@ -1741,6 +1753,7 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
                 "version": __version__,
                 "account": account.account_id,
                 "provider": account.provider,
+                "trust_level": config.trust_level,
                 "jmap_connected": jmap_connected,
                 "caldav_connected": caldav_connected,
             }
@@ -1760,6 +1773,8 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
         else:
             return _text({"error": f"Unknown tool: {name}"})
 
+    except TrustDeniedError as e:
+        return _text({"error": str(e), "tool": name, "trust_denied": True})
     except Exception as e:
         return _text({"error": str(e), "tool": name})
 

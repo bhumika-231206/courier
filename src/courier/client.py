@@ -45,6 +45,7 @@ from .config import CourierConfig
 from .jmap import Email as _JMAPEmail
 from .jmap import JMAPClient
 from .state import StateStore
+from .trust import require
 
 
 @dataclass
@@ -167,8 +168,8 @@ class Client:
         """Health check.
 
         Returns ``{"jmap_connected": bool, "caldav_connected": bool,
-        "account": str}``. Never raises — failures collapse to
-        ``False`` flags so the caller can introspect.
+        "account": str, "trust_level": str}``. Never raises — failures
+        collapse to ``False`` flags so the caller can introspect.
 
         ``caldav_connected`` is a configured-only check (does the
         account have an app_password). The library doesn't make
@@ -177,6 +178,7 @@ class Client:
         """
         result: dict[str, Any] = {
             "account": self._account.account_id,
+            "trust_level": self._config.trust_level,
             "jmap_connected": False,
             "caldav_connected": bool(self._account.app_password),
         }
@@ -249,6 +251,8 @@ class Client:
         via JMAP, so "auto-filed" creates/uses an "auto-filed" folder.
         Existing memberships on other mailboxes are preserved.
         """
+        require(self._config.trust_level, "email_label")
+
         async def _do() -> None:
             jmap = await self._ensure_jmap()
             await jmap.set_mailbox_memberships(email_ids, labels, add=add)
@@ -267,6 +271,8 @@ class Client:
         destructive of all other memberships — so a separate
         ``email_label`` call before archive will be silently undone.
         """
+        require(self._config.trust_level, "email_archive")
+
         async def _do() -> None:
             jmap = await self._ensure_jmap()
             await jmap.archive(email_ids, label_names=labels)
@@ -275,6 +281,8 @@ class Client:
 
     def email_mark_read(self, email_ids: list[str]) -> None:
         """Set ``$seen`` on emails (batch)."""
+        require(self._config.trust_level, "email_mark_read")
+
         async def _do() -> None:
             jmap = await self._ensure_jmap()
             await jmap.mark_read(email_ids)
