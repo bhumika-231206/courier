@@ -3,4 +3,4 @@
 from .client import Client, Email
 
 __all__ = ["Client", "Email"]
-__version__ = "0.8.5"
+__version__ = "0.9.0"

@@ -7,6 +7,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .trust import DEFAULT_EXISTING, parse_trust_level
+
 
 def get_config_dir(override: str | Path | None = None) -> Path:
     """Return the Courier config directory.
@@ -69,6 +71,11 @@ class CourierConfig:
     # v0.4.1: read-only delegate calendar accounts (for cross-account free/busy).
     # Each delegate typically only has app_password + username populated (calendar-only).
     delegate_accounts: list[AccountConfig] = field(default_factory=list)
+    # v0.9.0 / #66: graduated agent autonomy. Dataclass default is
+    # ``manage`` — the same as a missing JSON field — so programmatic
+    # construction and pre-0.9 configs keep full autonomy. New
+    # ``courier setup`` writes ``file`` explicitly.
+    trust_level: str = DEFAULT_EXISTING
 
     @classmethod
     def load(cls, path: Path | None = None) -> CourierConfig:
@@ -94,6 +101,7 @@ class CourierConfig:
             db_path=Path(data.get("db_path", get_config_dir() / "courier.db")),
             default_account=data.get("default_account", ""),
             delegate_accounts=delegates,
+            trust_level=parse_trust_level(data.get("trust_level")),
         )
 
     def save(self, path: Path | None = None) -> None:
@@ -114,6 +122,7 @@ class CourierConfig:
                 {"account_id": d.account_id, **_account_to_dict(d)}
                 for d in self.delegate_accounts
             ],
+            "trust_level": parse_trust_level(self.trust_level),
         }
         # Create/truncate at 0o600 so tokens aren't world-readable even
         # briefly. chmod again covers a pre-existing looser file (O_CREAT
