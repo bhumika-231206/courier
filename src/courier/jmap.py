@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import contextlib
 import html as _html
+import mimetypes
+import os
 import re
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
@@ -1763,6 +1765,37 @@ class JMAPClient:
         result["trashed"] = len(to_trash)
         return result
 
+    async def _attachments_from_paths(
+        self,
+        attachment_paths: list[str] | None = None,
+        existing: list[dict[str, Any]] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Upload local files and merge with any pre-uploaded blob dicts.
+
+        Shared by ``send_email``, ``create_draft``, and ``reply_to`` so
+        ``attachment_paths`` has one implementation (closes #70). Missing
+        files raise from ``open()`` — fail fast, no silent skip.
+        ``~`` is expanded so CLI ``--attach ~/file.pdf`` works.
+        """
+        resolved: list[dict[str, Any]] = list(existing or [])
+        if not attachment_paths:
+            return resolved
+        for path in attachment_paths:
+            path = os.path.expanduser(path)
+            with open(path, "rb") as f:
+                data = f.read()
+            ctype, _ = mimetypes.guess_type(path)
+            ctype = ctype or "application/octet-stream"
+            upload = await self.upload_blob(data, content_type=ctype)
+            resolved.append({
+                "blobId": upload["blobId"],
+                "type": upload.get("type", ctype),
+                "name": os.path.basename(path),
+                "size": upload.get("size", len(data)),
+                "disposition": "attachment",
+            })
+        return resolved
+
     async def create_draft(
         self,
         to: list[dict[str, str]],
@@ -1773,13 +1806,15 @@ class JMAPClient:
         references: list[str] | None = None,
         from_addr: dict[str, str] | None = None,
         attachments: list[dict[str, Any]] | None = None,
+        attachment_paths: list[str] | None = None,
         content_type: str = "text/plain",
     ) -> str:
         """Create a draft email. Returns the draft email ID.
 
         attachments: list of {blobId, type, name, size?} dicts. Blobs must be
-        uploaded first via upload_blob(). For convenience use send_email() with
-        file paths.
+        uploaded first via upload_blob(). For convenience pass
+        ``attachment_paths`` (local files — uploaded then attached), same
+        semantics as ``send_email``.
 
         content_type (v0.5.2): ``"text/plain"`` (default) sends body as plain
         text unchanged. ``"text/html"`` sends the body as HTML with an
@@ -1787,6 +1822,9 @@ class JMAPClient:
         so every receiver client renders correctly. Anything else raises
         ``ValueError``.
         """
+        attachments = await self._attachments_from_paths(
+            attachment_paths, attachments,
+        ) or None
         drafts_id = await self.get_mailbox_id("drafts")
 
         text_body, html_body, body_values = _build_email_body(
@@ -1874,24 +1912,9 @@ class JMAPClient:
         address raises (no silent fallback). Explicit ``identity_id``
         takes precedence over ``from_addr`` resolution if both given.
         """
-        import mimetypes
-        import os
-
-        resolved_attachments: list[dict[str, Any]] = list(attachments or [])
-        if attachment_paths:
-            for path in attachment_paths:
-                with open(path, "rb") as f:
-                    data = f.read()
-                ctype, _ = mimetypes.guess_type(path)
-                ctype = ctype or "application/octet-stream"
-                upload = await self.upload_blob(data, content_type=ctype)
-                resolved_attachments.append({
-                    "blobId": upload["blobId"],
-                    "type": upload.get("type", ctype),
-                    "name": os.path.basename(path),
-                    "size": upload.get("size", len(data)),
-                    "disposition": "attachment",
-                })
+        resolved_attachments = await self._attachments_from_paths(
+            attachment_paths, attachments,
+        )
 
         # Resolve sender identity (#47): from_addr → Identity. The From
         # header on the Email and the identityId on the submission MUST
@@ -1953,6 +1976,7 @@ class JMAPClient:
         cc: list[dict[str, str]] | None = None,
         content_type: str = "text/plain",
         from_addr: str | None = None,
+        attachment_paths: list[str] | None = None,
     ) -> dict[str, str]:
         """Reply to an email (threaded). Returns {id, status}.
 
@@ -1971,6 +1995,9 @@ class JMAPClient:
         identities, the reply goes out as that identity — mail sent TO
         ``assistant@example.com`` gets answered FROM ``assistant@example.com``.
         Zero or multiple identity matches → the account default.
+
+        attachment_paths (#70): local file paths uploaded then attached,
+        same semantics as ``send_email``. Threading headers are unchanged.
         """
         original = await self.get_email(email_id)
 
@@ -2007,6 +2034,7 @@ class JMAPClient:
                 references=composed["references"],
                 content_type=content_type,
                 from_addr=sender["email"],
+                attachment_paths=attachment_paths,
             )
             return {"id": new_id, "status": "sent", "from": sender["email"]}
         else:
@@ -2019,6 +2047,7 @@ class JMAPClient:
                 references=composed["references"],
                 from_addr=sender_header,
                 content_type=content_type,
+                attachment_paths=attachment_paths,
             )
             return {"id": draft_id, "status": "draft", "from": sender["email"]}
 

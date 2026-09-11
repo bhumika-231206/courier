@@ -54,7 +54,10 @@ app = Server(
         "auto plain-text fallback) and an optional from= to send as a "
         "configured identity/alias (list_identities enumerates them; an "
         "unknown address raises). email_reply to alias-addressed mail "
-        "defaults to replying from that alias.\n"
+        "defaults to replying from that alias. email_send, email_reply, and "
+        "email_draft accept attachment_paths (local files, uploaded then "
+        "attached) — use that on a threaded reply instead of a new top-level "
+        "send.\n"
         "  • email_archive / email_trash / email_mark_read / email_move / "
         "email_label are batch-friendly.\n"
         "\n"
@@ -345,6 +348,22 @@ def _ensure_list(value: Any) -> list:
     return list(value)
 
 
+def _attachment_paths_arg(arguments: dict[str, Any]) -> list[str] | None:
+    """Optional ``attachment_paths`` list, with Cowork JSON-string coercion."""
+    raw = arguments.get("attachment_paths")
+    if raw is None:
+        return None
+    return _ensure_list(raw)
+
+
+# Shared by email_send / email_reply / email_draft — keep the three in sync.
+_ATTACHMENT_PATHS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {"type": "string"},
+    "description": "Local file paths to attach. Each is uploaded then attached.",
+}
+
+
 def _inbox_meta(emails: list, limit: int) -> dict[str, Any]:
     """Build the `_meta` envelope for `email_inbox` responses.
 
@@ -619,7 +638,9 @@ TOOLS = [
         description=(
             "Create a draft email. Body is text/plain by default; pass "
             "content_type='text/html' to send HTML with an auto-generated "
-            "plain-text fallback (multipart/alternative)."
+            "plain-text fallback (multipart/alternative). Optional "
+            "attachment_paths uploads local files onto the draft (same as "
+            "email_send)."
         ),
         inputSchema={
             "type": "object",
@@ -640,6 +661,7 @@ TOOLS = [
                         "properties": {"name": {"type": "string"}, "email": {"type": "string"}},
                     },
                 },
+                "attachment_paths": _ATTACHMENT_PATHS_SCHEMA,
                 "content_type": {
                     "type": "string",
                     "enum": ["text/plain", "text/html"],
@@ -687,11 +709,7 @@ TOOLS = [
                         "properties": {"name": {"type": "string"}, "email": {"type": "string"}},
                     },
                 },
-                "attachment_paths": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Local file paths to attach. Each is uploaded then attached.",
-                },
+                "attachment_paths": _ATTACHMENT_PATHS_SCHEMA,
                 "content_type": {
                     "type": "string",
                     "enum": ["text/plain", "text/html"],
@@ -1071,7 +1089,9 @@ TOOLS = [
             "Re: prefix). Creates a draft by default; set send=True to send "
             "immediately. Pass content_type='text/html' for HTML replies; "
             "the quoted-original block is rendered as <blockquote><pre>…</pre>"
-            "</blockquote> with HTML-escaped content."
+            "</blockquote> with HTML-escaped content. Optional attachment_paths "
+            "uploads local files onto the reply (same as email_send) without "
+            "breaking the thread."
         ),
         inputSchema={
             "type": "object",
@@ -1109,6 +1129,7 @@ TOOLS = [
                         "`from` actually used."
                     ),
                 },
+                "attachment_paths": _ATTACHMENT_PATHS_SCHEMA,
             },
             "required": ["email_id", "body"],
         },
@@ -1446,6 +1467,7 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
                 cc=arguments.get("cc"),
                 from_addr=from_header,
                 content_type=arguments.get("content_type", "text/plain"),
+                attachment_paths=_attachment_paths_arg(arguments),
             )
             return _text({"draft_id": draft_id, "status": "draft created",
                           **({"from": from_header["email"]} if from_header else {})})
@@ -1457,7 +1479,7 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
                 subject=arguments["subject"],
                 body=arguments["body"],
                 cc=arguments.get("cc"),
-                attachment_paths=arguments.get("attachment_paths"),
+                attachment_paths=_attachment_paths_arg(arguments),
                 content_type=arguments.get("content_type", "text/plain"),
                 from_addr=arguments.get("from"),
             )
@@ -1677,6 +1699,7 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
                 cc=arguments.get("cc"),
                 content_type=arguments.get("content_type", "text/plain"),
                 from_addr=arguments.get("from"),
+                attachment_paths=_attachment_paths_arg(arguments),
             ))
 
         # ── Contacts (Phase 1 — closes #40) ──────────────────────
