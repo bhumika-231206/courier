@@ -8,6 +8,7 @@ Usage:
     courier sent               Recently sent messages (last 7 days)
     courier digest <thread>    Quote-stripped, budgeted thread digest
     courier forward <id> <to>  Forward an email (draft by default)
+    courier reply <id> [body]  Reply (draft by default; --attach PATH, --send)
     courier rsvp <uid> <resp>  Respond to a calendar invite
     courier read <email_id>    Read a specific email
     courier today              Today's calendar
@@ -908,6 +909,7 @@ async def cmd_reply(args):
             send=args.send,
             include_quote=args.include_quote,
             content_type="text/html" if args.html else "text/plain",
+            attachment_paths=args.attachment_paths,
         )
         print(f"Reply {result['status']}: {result['id']}")
 
@@ -1112,6 +1114,13 @@ def main():
         "--html",
         action="store_true",
         help="Send body as text/html with auto-generated plain-text fallback",
+    )
+    p.add_argument(
+        "--attach",
+        action="append",
+        dest="attachment_paths",
+        metavar="PATH",
+        help="Local file to attach (repeatable). Same as email_send attachment_paths.",
     )
 
     # test-cleanup

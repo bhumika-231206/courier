@@ -5,6 +5,19 @@ All notable changes to Courier are documented here. Format loosely based on
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-09-11
+
+**Reply and draft attachments.**
+
+### Added
+- **`attachment_paths` on `email_reply` and `email_draft`** (closes #70). Same
+  semantics as `email_send`: a list of local file paths, each uploaded then
+  attached. Threaded replies can include files without falling back to a
+  top-level send. `courier reply --attach PATH` (repeatable) matches the MCP
+  surface. Trust is unchanged: drafts stay visible at `file`; `send=true` on
+  reply still requires `correspond`. Attaching files does not bypass the send
+  gate.
+
 ## [0.9.0] — 2026-09-11
 
 **Fastmail-only Alpha preview. Trust levels (#66) plus public-readiness hygiene.**

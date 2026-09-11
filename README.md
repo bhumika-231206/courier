@@ -98,10 +98,10 @@ Available tools (full `manage` surface):
 
 | Tool | Description |
 |------|-------------|
-| `email_send` | Send email (plain or HTML; optional `from` identity) |
-| `email_reply` | Threaded reply (In-Reply-To + References); draft or send; replies to alias-addressed mail default to that alias |
+| `email_send` | Send email (plain or HTML; optional `from` identity; optional `attachment_paths`) |
+| `email_reply` | Threaded reply (In-Reply-To + References); draft or send; optional `attachment_paths`; replies to alias-addressed mail default to that alias |
 | `email_forward` | Forward an email, re-attaches original as `.eml`; draft or send |
-| `email_draft` | Create draft |
+| `email_draft` | Create draft (optional `attachment_paths`) |
 | `email_archive` | Archive emails (batch; optional atomic label add/remove) |
 | `email_trash` | Trash emails (batch) |
 | `email_mark_read` | Mark read (batch) |
