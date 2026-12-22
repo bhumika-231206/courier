@@ -26,12 +26,12 @@ def _account() -> AccountConfig:
 BASE_ICAL = (
     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
     "UID:evt-78\r\n"
-    "SUMMARY:1:1 Rob\r\n"
+    "SUMMARY:1:1 Alice\r\n"
     "DTSTART:20261103T180000Z\r\n"
     "DTEND:20261103T183000Z\r\n"
     "DTSTAMP:20261001T000000Z\r\n"
     "ORGANIZER:mailto:jim@example.com\r\n"
-    "ATTENDEE;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:rob@example.com\r\n"
+    "ATTENDEE;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:alice@example.com\r\n"
     "ATTENDEE;RSVP=TRUE:mailto:lee@example.com\r\n"
     "SEQUENCE:2\r\n"
     "END:VEVENT\r\nEND:VCALENDAR"
@@ -52,7 +52,7 @@ def test_bump_increments_existing_sequence_and_dtstamp():
     assert "DTSTAMP:20261102T120000Z" in out
     assert "DTSTAMP:20261001T000000Z" not in out
     # Everything else is untouched.
-    assert "SUMMARY:1:1 Rob" in out
+    assert "SUMMARY:1:1 Alice" in out
     assert out.count("ATTENDEE") == 2
 
 
@@ -75,7 +75,7 @@ def test_cancel_all_attendees_default():
     assert "METHOD:CANCEL" in out
     assert "STATUS:CANCELLED" in out
     assert "SEQUENCE:3" in out  # source 2, cancel supersedes
-    assert "mailto:rob@example.com" in out
+    assert "mailto:alice@example.com" in out
     assert "mailto:lee@example.com" in out
     assert "UID:evt-78" in out
 
@@ -87,7 +87,7 @@ def test_cancel_subset_filters_and_synthesizes():
     )
     # Kept: lee's original line (with its params). Dropped: rob.
     assert "mailto:lee@example.com" in out
-    assert "rob@example.com" not in out
+    assert "alice@example.com" not in out
     # gone@ has no line in the source — synthesized, because the caller
     # (the update orchestrator) knows who was invited.
     assert "ATTENDEE:mailto:gone@example.com" in out
@@ -118,7 +118,7 @@ def _client_with_event(ical: str) -> tuple[CalDAVClient, dict]:
 
     event.save = save
     cal = MagicMock()
-    cal.courier_name = "Hi-Team"
+    cal.courier_name = "Example-Team"
 
     def event_by_uid(uid):
         refetched = MagicMock()
@@ -134,7 +134,7 @@ def _client_with_event(ical: str) -> tuple[CalDAVClient, dict]:
 
 def test_update_bumps_sequence_when_organizer_with_attendees():
     c, saved = _client_with_event(BASE_ICAL)
-    c.update_event("evt-78", summary="1:1 Rob — moved to 11am")
+    c.update_event("evt-78", summary="1:1 Alice — moved to 11am")
     assert "SEQUENCE:3" in saved["ical"]
 
 

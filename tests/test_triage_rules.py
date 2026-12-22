@@ -607,7 +607,7 @@ class TestDefaultRulesIntegration:
     def test_marketing_event_blast_is_bulk(self):
         ruleset = load_rules()
         e = make_email(
-            from_address="andy@example.com",
+            from_address="carol@example.com",
             subject="Reminder - Two Free Sessions This Week",
             body_text="Hey friends, this is a reminder that I'm hosting two free sessions.",
             preview="Hey friends, this is a reminder",
@@ -618,7 +618,7 @@ class TestDefaultRulesIntegration:
         """Email with text/calendar MIME part should be actionable regardless of subject."""
         ruleset = load_rules()
         e = make_email(
-            from_address="jeannie@example.com",
+            from_address="alice@example.com",
             subject="Catch up",
             body_text="Looking forward to chatting.",
             preview="Looking forward to chatting.",

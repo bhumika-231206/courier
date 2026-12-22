@@ -253,7 +253,7 @@ class TestCalendarInviteDetection:
             "id": "cal-msg",
             "threadId": "t1",
             "mailboxIds": {"inbox": True},
-            "from": [{"name": "Jeannie", "email": "jeannie@example.com"}],
+            "from": [{"name": "Alice", "email": "alice@example.com"}],
             "to": [{"email": "you@example.com"}],
             "cc": [],
             "subject": "Catch up",

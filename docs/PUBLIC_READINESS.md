@@ -56,7 +56,7 @@ The remaining work is packaging, honesty, and gates — not a rewrite.
 
 ### Runtime: cleaner than the mythology suggests
 
-**No hardcoded office addresses or domains in product code.** Searches for `hi-team.net`, `harnessintelligence`, `Guardian`, `Deep Thought`, `Lane`, and `Mad Men` as identifiers find author/security metadata and a Joan/Don metaphor — not triage rules, mailbox names, or send allowlists.
+**No hardcoded office addresses or domains in product code.** Searches for office domains, organization identifiers, and internal product names find author/security metadata and a literary metaphor — not triage rules, mailbox names, or send allowlists.
 
 | Finding | Where | Severity for public |
 |---------|--------|---------------------|
@@ -67,9 +67,9 @@ The remaining work is packaging, honesty, and gates — not a rewrite.
 | Setup always writes `account_id="fastmail"` / `provider="fastmail"` | `src/courier/cli.py` L42–103 | Fastmail-first (acceptable if advertised). Re-running setup **replaces** the whole `CourierConfig` and would drop `delegate_accounts`. |
 | Vault wikilinks welcomed in contact notes | `src/courier/server.py` L1176–1178; `src/courier/jmap.py` L1360 | Office voice in the public tool schema |
 | Joan/Don comments | `src/courier/jmap.py` L1147; `tests/test_server_v06.py` L400; `tests/test_server_v07.py` L1–6 | Harmless but private-mythology |
-| Test fixture first names `linda`, `Jim`, `pat-lee` | `tests/test_config.py` L205–215; `tests/test_cli.py` L61–78; `tests/test_server_v07.py` L336, L382 | Low; still office-shaped |
+| Test fixture names such as `carol`, `Jim`, `pat-lee` | `tests/test_config.py` L205–215; `tests/test_cli.py` L61–78; `tests/test_server_v07.py` L336, L382 | Low; still office-shaped |
 
-**Not found in this repo:** Guardian, Deep Thought, Lane as agent/product names; `hi-team.net` / `harnessintelligence.com` as runtime domains; any default `sender_overrides` for office VIPs.
+**Not found in this repo:** those internal product names as agent identifiers; office domains as runtime domains; any default `sender_overrides` for office VIPs.
 
 ### Docs, changelog, and ops: still a private office repo
 
@@ -200,7 +200,7 @@ A newcomer who `pip install courier` will not get this package. A newcomer who s
 
 ## 6. Test and CI surface
 
-**Unit tests are public-clean.** `tests/conftest.py` uses `test@example.com` / `alice@` / `bob@`. No office tokens, no `hi-team.net` fixtures. `linda@example.com` and `jim@example.com` are generic enough.
+**Unit tests are public-clean.** `tests/conftest.py` uses `test@example.com` / `alice@` / `bob@`. No office tokens, no office-domain fixtures. `carol@example.com` and `jim@example.com` are generic enough.
 
 **E2E is Fastmail-office infrastructure, correctly gated:**
 

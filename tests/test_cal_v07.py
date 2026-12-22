@@ -19,13 +19,13 @@ from courier.cal import CalDAVClient
 SOURCE_ICAL = (
     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
     "UID:evt-1\r\n"
-    "SUMMARY:Impact Lab planning\r\n"
+    "SUMMARY:Acme planning\r\n"
     "DTSTART:20260615T150000Z\r\n"
     "DTEND:20260615T160000Z\r\n"
     "LOCATION:Zoom\r\n"
     "ORGANIZER:mailto:you@example.com\r\n"
-    "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:peg@example.com\r\n"
-    "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:amy@example.com\r\n"
+    "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:alice@example.com\r\n"
+    "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:bob@example.com\r\n"
     "SEQUENCE:0\r\n"
     "END:VEVENT\r\nEND:VCALENDAR\r\n"
 )
@@ -41,7 +41,7 @@ class TestBuildItipRequest:
         assert "UID:evt-1" in out
         assert "ORGANIZER:mailto:you@example.com" in out
         assert out.count("ATTENDEE") == 2  # ALL attendees carried
-        assert "SUMMARY:Impact Lab planning" in out
+        assert "SUMMARY:Acme planning" in out
         assert "DTSTART:20260615T150000Z" in out
         assert "DTEND:20260615T160000Z" in out
         assert "LOCATION:Zoom" in out
@@ -70,12 +70,12 @@ class TestBuildItipRequest:
     def test_folded_attendee_unfolded_not_truncated(self):
         """#45-class: folded ATTENDEE must be carried whole."""
         folded = SOURCE_ICAL.replace(
-            "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:peg@example.com\r\n",
+            "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:alice@example.com\r\n",
             "ATTENDEE;RSVP=TRUE;CN=Pat Lee Of Example Org Gr"
-            "\r\n oup;PARTSTAT=NEEDS-ACTION:mailto:peg@example.com\r\n",
+            "\r\n oup;PARTSTAT=NEEDS-ACTION:mailto:alice@example.com\r\n",
         )
         out = CalDAVClient._build_itip_request(folded, organizer_email="x@y.z")
-        assert "mailto:peg@example.com" in out
+        assert "mailto:alice@example.com" in out
         assert "\r\n oup" not in out  # unfolded, not orphaned
 
 
@@ -103,7 +103,7 @@ class TestCreateEventOrganizer:
         return captured["ical"]
 
     def test_attendee_event_gets_organizer_and_needs_action(self):
-        ical = self._create(["peg@example.com", "amy@example.com"])
+        ical = self._create(["alice@example.com", "bob@example.com"])
         assert "ORGANIZER:mailto:you@example.com" in ical
         assert ical.count("ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:") == 2
 
@@ -222,12 +222,12 @@ class TestSearchEvents:
 
     def test_matches_location_and_description(self):
         client = _search_client([
-            _evt(summary="Sync", location="Krewe Restaurant"),
-            _evt(summary="Planning", description="Impact Lab webinar prep"),
+            _evt(summary="Sync", location="Example Restaurant"),
+            _evt(summary="Planning", description="Acme webinar prep"),
             _evt(summary="Other"),
         ])
-        assert len(CalDAVClient.search_events(client, "krewe")) == 1
-        assert len(CalDAVClient.search_events(client, "impact lab")) == 1
+        assert len(CalDAVClient.search_events(client, "example restaurant")) == 1
+        assert len(CalDAVClient.search_events(client, "acme webinar")) == 1
 
     def test_sorted_by_start_and_limited(self):
         client = _search_client([

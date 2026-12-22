@@ -19,10 +19,10 @@ from courier.server import (
 
 PRE_ICAL = (
     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
-    "UID:evt-81\r\nSUMMARY:1:1 Rob\r\n"
+    "UID:evt-81\r\nSUMMARY:1:1 Alice\r\n"
     "DTSTART:20261103T180000Z\r\nDTEND:20261103T183000Z\r\n"
     "ORGANIZER:mailto:jim@example.com\r\n"
-    "ATTENDEE;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:rob@example.com\r\n"
+    "ATTENDEE;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:alice@example.com\r\n"
     "ATTENDEE;RSVP=TRUE:mailto:lee@example.com\r\n"
     "SEQUENCE:1\r\nEND:VEVENT\r\nEND:VCALENDAR"
 )
@@ -54,19 +54,19 @@ def _jmap():
 
 @pytest.mark.asyncio
 async def test_update_sends_request_to_current_and_cancel_to_removed():
-    """The October incident, fixed: reschedule + roster change → Rob gets
+    """The October incident, fixed: reschedule + roster change → Alice gets
     the updated invitation, Lee gets a cancellation."""
     cal, jmap = _cal(), _jmap()
     result = await _send_event_update_notifications(
         cal=cal, jmap=jmap, event_uid="evt-81", pre_update_ical=PRE_ICAL,
     )
     assert result["notify_status"] == "sent: update to 1, cancel to 1"
-    assert result["updated_attendees"] == ["rob@example.com"]
+    assert result["updated_attendees"] == ["alice@example.com"]
     assert result["cancelled_attendees"] == ["lee@example.com"]
 
     # First send: REQUEST to the continuing attendee, update subject.
     first = jmap.send_email.await_args_list[0].kwargs
-    assert first["to"] == [{"email": "rob@example.com"}]
+    assert first["to"] == [{"email": "alice@example.com"}]
     assert first["subject"].startswith("Updated invitation:")
     # Second send: CANCEL to the removed attendee.
     second = jmap.send_email.await_args_list[1].kwargs
@@ -116,10 +116,10 @@ async def test_delete_sends_cancel_to_all():
         cal=cal, jmap=jmap, pre_delete_ical=PRE_ICAL,
     )
     assert result["notify_status"] == "sent"
-    assert result["cancelled_attendees"] == ["lee@example.com", "rob@example.com"]
+    assert result["cancelled_attendees"] == ["alice@example.com", "lee@example.com"]
     sent = jmap.send_email.await_args.kwargs
     assert sent["subject"].startswith("Cancelled:")
-    assert {d["email"] for d in sent["to"]} == {"rob@example.com", "lee@example.com"}
+    assert {d["email"] for d in sent["to"]} == {"alice@example.com", "lee@example.com"}
     cancel = jmap.upload_blob.await_args.args[0].decode()
     assert "METHOD:CANCEL" in cancel and "STATUS:CANCELLED" in cancel
 
@@ -167,7 +167,7 @@ async def test_calendar_update_handler_notify_false_skips():
         uid="evt-81", summary="moved",
         start=datetime(2026, 11, 3, 16, 0, tzinfo=timezone.utc),
         end=datetime(2026, 11, 3, 16, 30, tzinfo=timezone.utc),
-        attendees=["rob@example.com"],
+        attendees=["alice@example.com"],
     )
     with patch("courier.server._get_caldav", return_value=mock_cal):
         out = await call_tool("calendar_update", {
@@ -192,7 +192,7 @@ async def test_calendar_update_handler_show_as_only_is_silent():
     pre_event.data = PRE_ICAL
     mock_cal._find_event_by_uid.return_value = (MagicMock(), pre_event)
     mock_cal.update_event.return_value = Event(
-        uid="evt-81", summary="1:1 Rob",
+        uid="evt-81", summary="1:1 Alice",
         start=datetime(2026, 11, 3, 18, 0, tzinfo=timezone.utc),
         end=datetime(2026, 11, 3, 18, 30, tzinfo=timezone.utc),
     )

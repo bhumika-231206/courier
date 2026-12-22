@@ -357,15 +357,15 @@ def test_split_name_two_tokens():
 
 
 def test_split_name_multiword_given():
-    n = JMAPClient._split_name("Mary Jo Steiner")
+    n = JMAPClient._split_name("Mary Jo Baker")
     assert n["components"][0] == {"kind": "given", "value": "Mary Jo"}
-    assert n["components"][1] == {"kind": "surname", "value": "Steiner"}
+    assert n["components"][1] == {"kind": "surname", "value": "Baker"}
 
 
 def test_split_name_single_token():
-    n = JMAPClient._split_name("Juanita")
-    assert n["components"] == [{"kind": "given", "value": "Juanita"}]
-    assert n["full"] == "Juanita"
+    n = JMAPClient._split_name("Carol")
+    assert n["components"] == [{"kind": "given", "value": "Carol"}]
+    assert n["full"] == "Carol"
 
 
 @pytest.mark.asyncio
@@ -378,7 +378,7 @@ async def test_create_contact_card_shape():
         client, name="Pat Lee",
         emails=["pat@example.com"],
         phones=[{"number": "+1-555", "label": "work"}],
-        organization="APG", title="Partner",
+        organization="Example Partners", title="Partner",
         notes="vault: [[pat-lee]]",
     )
     card = client._call.await_args.args[0][0][1]["create"]["new"]
@@ -387,7 +387,7 @@ async def test_create_contact_card_shape():
     assert card["name"]["full"] == "Pat Lee"
     assert card["emails"] == {"e0": {"address": "pat@example.com"}}
     assert card["phones"] == {"p0": {"number": "+1-555", "label": "work"}}
-    assert card["organizations"] == {"o1": {"name": "APG"}}
+    assert card["organizations"] == {"o1": {"name": "Example Partners"}}
     assert card["titles"] == {"t1": {"name": "Partner"}}
     assert card["notes"] == {"n1": {"note": "vault: [[pat-lee]]"}}
     # capability declared
@@ -413,11 +413,11 @@ async def test_update_contact_add_email_merges_existing():
         ["ContactCard/set", {"updated": {"card-1": None}}, "0"],
     ])
     await JMAPClient.update_contact(
-        client, "card-1", add_emails=["peg@personal.example"],
+        client, "card-1", add_emails=["alice@personal.example"],
     )
     patch = client._call.await_args.args[0][0][1]["update"]["card-1"]
     assert patch["emails"]["e0"] == {"address": "pat@example.com"}
-    assert patch["emails"]["e_new0"] == {"address": "peg@personal.example"}
+    assert patch["emails"]["e_new0"] == {"address": "alice@personal.example"}
 
 
 @pytest.mark.asyncio
@@ -523,7 +523,7 @@ EVENT_ICAL_FOR_INVITE = (
     "UID:evt-9\r\nSUMMARY:Planning\r\n"
     "DTSTART:20260615T150000Z\r\nDTEND:20260615T160000Z\r\n"
     "ORGANIZER:mailto:you@example.com\r\n"
-    "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:peg@example.com\r\n"
+    "ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:alice@example.com\r\n"
     "END:VEVENT\r\nEND:VCALENDAR\r\n"
 )
 
@@ -549,10 +549,10 @@ async def test_send_event_invitations_happy_path():
     from courier.server import _send_event_invitations
 
     cal, jmap = _invite_fixtures()
-    result = await _send_event_invitations(cal, jmap, "evt-9", ["peg@example.com"])
+    result = await _send_event_invitations(cal, jmap, "evt-9", ["alice@example.com"])
 
     assert result["notify_status"] == "sent"
-    assert result["invited"] == ["peg@example.com"]
+    assert result["invited"] == ["alice@example.com"]
     # Blob uploaded with method=REQUEST content type
     upload_kwargs = jmap.upload_blob.await_args.kwargs
     assert "method=REQUEST" in upload_kwargs["content_type"]
@@ -561,7 +561,7 @@ async def test_send_event_invitations_happy_path():
     assert "METHOD:REQUEST" in payload
     # Email addressed to the attendee, invite.ics attached
     send_kwargs = jmap.send_email.await_args.kwargs
-    assert send_kwargs["to"] == [{"email": "peg@example.com"}]
+    assert send_kwargs["to"] == [{"email": "alice@example.com"}]
     assert send_kwargs["subject"] == "Invitation: Planning"
     assert send_kwargs["attachments"][0]["name"] == "invite.ics"
     assert send_kwargs["attachments"][0]["type"] == "text/calendar"
@@ -575,7 +575,7 @@ async def test_send_event_invitations_failure_does_not_raise():
 
     cal, jmap = _invite_fixtures()
     jmap.upload_blob = AsyncMock(side_effect=ConnectionError("smtp down"))
-    result = await _send_event_invitations(cal, jmap, "evt-9", ["peg@example.com"])
+    result = await _send_event_invitations(cal, jmap, "evt-9", ["alice@example.com"])
     assert result["notify_status"].startswith("failed:")
     assert result["invited"] == []
 
@@ -586,7 +586,7 @@ async def test_send_event_invitations_event_vanished():
 
     cal, jmap = _invite_fixtures()
     cal._find_event_by_uid = MagicMock(return_value=None)
-    result = await _send_event_invitations(cal, jmap, "evt-9", ["peg@example.com"])
+    result = await _send_event_invitations(cal, jmap, "evt-9", ["alice@example.com"])
     assert result["notify_status"].startswith("skipped:")
 
 
@@ -618,12 +618,12 @@ async def test_calendar_create_handler_sends_invitations_by_default():
          patch("courier.server._send_event_invitations", side_effect=fake_invites):
         result = await call_tool("calendar_create", {
             "summary": "s", "start": "2026-06-15T15:00:00",
-            "end": "2026-06-15T16:00:00", "attendees": ["peg@example.com"],
+            "end": "2026-06-15T16:00:00", "attendees": ["alice@example.com"],
         })
 
     payload = json.loads(result[0].text)
     assert payload["notify_status"] == "sent"
-    assert payload["invited"] == ["peg@example.com"]
+    assert payload["invited"] == ["alice@example.com"]
 
 
 @pytest.mark.asyncio
@@ -639,7 +639,7 @@ async def test_calendar_create_handler_notify_false_skips():
     with patch("courier.server._get_caldav", return_value=mock_cal):
         result = await call_tool("calendar_create", {
             "summary": "s", "start": "2026-06-15T15:00:00",
-            "end": "2026-06-15T16:00:00", "attendees": ["peg@example.com"],
+            "end": "2026-06-15T16:00:00", "attendees": ["alice@example.com"],
             "notify_attendees": False,
         })
 
