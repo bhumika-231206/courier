@@ -30,6 +30,7 @@ def make_email(**overrides) -> Email:
         from_name="Alice",
         to=["bob@example.com"],
         cc=[],
+        bcc=[],
         subject="Hello",
         date="2026-04-13T12:00:00Z",
         preview="Hey Bob, just checking in.",

@@ -75,6 +75,7 @@ class Email:
     # empty lists to keep older callers backward-compatible.
     to: list[str] = field(default_factory=list)
     cc: list[str] = field(default_factory=list)
+    bcc: list[str] = field(default_factory=list)
 
 
 def _to_client_email(
@@ -103,6 +104,7 @@ def _to_client_email(
         confidence=0.0,
         to=list(email.to),
         cc=list(email.cc),
+        bcc=list(email.bcc),
     )
 
 

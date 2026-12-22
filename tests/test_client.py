@@ -91,6 +91,15 @@ class TestEmailConversion:
         assert c.has_ics is False
         assert c.classification == "unknown"
         assert c.confidence == 0.0
+        assert c.to == ["bob@example.com"]
+        assert c.cc == []
+        assert c.bcc == []
+
+    def test_conversion_copies_cc_and_bcc(self):
+        e = make_email(cc=["carol@example.com"], bcc=["erin@example.com"])
+        c = _to_client_email(e, {"inbox-id": "Inbox"})
+        assert c.cc == ["carol@example.com"]
+        assert c.bcc == ["erin@example.com"]
 
     def test_body_snippet_truncated_at_500(self):
         e = make_email(body_text="x" * 1000)

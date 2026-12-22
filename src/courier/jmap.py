@@ -159,6 +159,11 @@ class Email:
     message_id: list[str] = field(default_factory=list)
     reply_to_addrs: list[str] = field(default_factory=list)
     blob_id: str = ""  # RFC 8621 §4.1.1 — reference to the raw RFC 5322 MIME
+    # Bcc is visible to the sender (drafts + sent mail this account created).
+    # Default [] keeps older Email(...) constructors working; live fetches
+    # always populate this from JMAP. A missing JMAP ``bcc`` key is not
+    # coerced to [] — see ``_parse_address_list``.
+    bcc: list[str] = field(default_factory=list)
 
     def summary(
         self,
@@ -183,6 +188,8 @@ class Email:
                 f"{self.from_name} <{self.from_address}>" if self.from_name else self.from_address
             ),
             "to": self.to,
+            "cc": self.cc,
+            "bcc": self.bcc,
             "subject": self.subject,
             "date": self.date,
             "unread": self.is_unread,
@@ -430,6 +437,25 @@ def _contexts_to_label(contexts: dict[str, Any] | None) -> str:
     return ", ".join(k for k, v in contexts.items() if v)
 
 
+def _parse_address_list(raw: dict[str, Any], field: str) -> list[str]:
+    """Extract email addresses from a JMAP ``EmailAddress[] | null`` property.
+
+    RFC 8621: ``null`` means the header was absent → ``[]``. A missing key
+    is different: the property was not fetched, or a cached/partial object
+    never stored it. Coercing that to ``[]`` would report "nobody was
+    copied" when the truth is "unknown", so this raises instead.
+    """
+    if field not in raw:
+        raise ValueError(
+            f"JMAP Email is missing {field!r}; refusing to treat a missing "
+            "recipient list as empty"
+        )
+    value = raw[field]
+    if value is None:
+        return []
+    return [a.get("email", "") for a in value]
+
+
 def _first_or_str(value: Any) -> str | None:
     """Normalize a JMAP field that may be a string, a list of strings, or None.
 
@@ -448,10 +474,10 @@ class JMAPClient:
     """Async JMAP client for email operations."""
 
     MAIL_PROPERTIES = [
-        "id", "blobId", "threadId", "mailboxIds", "from", "to", "cc", "subject",
-        "receivedAt", "preview", "textBody", "htmlBody", "bodyStructure",
-        "bodyValues", "keywords", "hasAttachment", "inReplyTo", "references",
-        "size", "messageId", "replyTo",
+        "id", "blobId", "threadId", "mailboxIds", "from", "to", "cc", "bcc",
+        "subject", "receivedAt", "preview", "textBody", "htmlBody",
+        "bodyStructure", "bodyValues", "keywords", "hasAttachment",
+        "inReplyTo", "references", "size", "messageId", "replyTo",
     ]
 
     # ── v0.5.2: HTML body support — stripper for plain-text fallback ─────
@@ -833,8 +859,9 @@ class JMAPClient:
             mailbox_ids=list(raw.get("mailboxIds", {}).keys()),
             from_address=first_from.get("email", ""),
             from_name=first_from.get("name", ""),
-            to=[a.get("email", "") for a in raw.get("to", []) or []],
-            cc=[a.get("email", "") for a in raw.get("cc", []) or []],
+            to=_parse_address_list(raw, "to"),
+            cc=_parse_address_list(raw, "cc"),
+            bcc=_parse_address_list(raw, "bcc"),
             subject=raw.get("subject", ""),
             date=raw.get("receivedAt", ""),
             preview=raw.get("preview", ""),
@@ -1758,6 +1785,9 @@ class JMAPClient:
                     if email.from_name
                     else email.from_address
                 ),
+                "to": email.to,
+                "cc": email.cc,
+                "bcc": email.bcc,
                 "date": email.date,
                 "subject": email.subject,
                 "body": stripped,
