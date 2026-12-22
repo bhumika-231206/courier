@@ -5,6 +5,12 @@ All notable changes to Courier are documented here. Format loosely based on
 
 ## [Unreleased]
 
+## [0.9.7] — 2026-12-22
+
+**Read surfaces return `cc` and `bcc`** (closes #92, PR #93). Write tools
+already accepted `cc`, but list and read views omitted the copied
+recipients, so a reply-all could not be verified after draft or send.
+
 ### Fixed
 - **Read surfaces now return `cc` and `bcc`** (closes #92). Write tools
   already accepted `cc`, but `email_read` and every list/search view
@@ -19,6 +25,11 @@ All notable changes to Courier are documented here. Format loosely based on
   missing key raises rather than being reported as an empty list.
   SQLite does not cache email recipients. The Python `Client` library
   and `courier read` also surface `bcc`.
+
+### Changed
+- Identifying examples in MCP tool descriptions, unit-test fixtures,
+  and docs were replaced with generic placeholders (PR #94). Mailbox,
+  contact, calendar, triage, and watermark behavior is unchanged.
 
 ## [0.9.6] — 2026-11-03
 
