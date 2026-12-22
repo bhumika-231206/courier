@@ -53,6 +53,7 @@ class TestParseEmail:
         "from": [{"name": "Jim Perry", "email": "you@example.com"}],
         "to": [{"name": "Bob", "email": "bob@example.com"}],
         "cc": [{"email": "cc@example.com"}],
+        "bcc": [],
         "subject": "Test subject",
         "receivedAt": "2026-04-13T18:42:22Z",
         "preview": "Hey Bob...",
@@ -89,6 +90,7 @@ class TestParseEmail:
         e = self._parse()
         assert e.to == ["bob@example.com"]
         assert e.cc == ["cc@example.com"]
+        assert e.bcc == []
 
     def test_body_text_assembled(self):
         e = self._parse()
@@ -117,10 +119,11 @@ class TestParseEmail:
 
     def test_none_to_and_cc(self):
         """JMAP can return null for to/cc fields."""
-        raw = {**self.SAMPLE_RAW, "to": None, "cc": None}
+        raw = {**self.SAMPLE_RAW, "to": None, "cc": None, "bcc": None}
         e = self._parse(raw)
         assert e.to == []
         assert e.cc == []
+        assert e.bcc == []
 
 
 # ── Email.summary() ────────────────────────────────────────────────────────
@@ -151,8 +154,8 @@ class TestEmailSummary:
     def test_summary_keys(self):
         s = make_email().summary()
         expected = {
-            "id", "thread_id", "from", "to", "subject", "date", "body",
-            "unread", "flagged", "has_attachment", "attachments",
+            "id", "thread_id", "from", "to", "cc", "bcc", "subject", "date",
+            "body", "unread", "flagged", "has_attachment", "attachments",
         }
         assert set(s.keys()) == expected
 
@@ -256,6 +259,7 @@ class TestCalendarInviteDetection:
             "from": [{"name": "Alice", "email": "alice@example.com"}],
             "to": [{"email": "you@example.com"}],
             "cc": [],
+            "bcc": [],
             "subject": "Catch up",
             "receivedAt": "2026-04-14T12:00:00Z",
             "preview": "Looking forward to chatting.",
@@ -290,6 +294,7 @@ class TestCalendarInviteDetection:
             "from": [{"name": "Alice", "email": "alice@example.com"}],
             "to": [{"email": "you@example.com"}],
             "cc": [],
+            "bcc": [],
             "subject": "Hello",
             "receivedAt": "2026-04-14T12:00:00Z",
             "preview": "Just checking in.",

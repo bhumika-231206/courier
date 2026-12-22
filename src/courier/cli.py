@@ -460,6 +460,8 @@ async def cmd_read(args):
         print(f"To: {', '.join(email.to)}")
         if email.cc:
             print(f"CC: {', '.join(email.cc)}")
+        if email.bcc:
+            print(f"BCC: {', '.join(email.bcc)}")
         print(f"Subject: {email.subject}")
         print(f"Date: {email.date}")
         if email.attachments:

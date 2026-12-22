@@ -86,7 +86,7 @@ Available tools (full `manage` surface):
 | `email_new` | New emails since last check (watermark-based) |
 | `email_search` | Flexible search, including by mailbox (folder ID, name, or path) |
 | `email_sent_since` | Recent sent messages (queries Sent mailbox directly) |
-| `email_read` | Read full email by ID |
+| `email_read` | Read full email by ID, including `to` / `cc` / `bcc` (`[]` when empty) |
 | `email_thread` | Get full thread |
 | `email_thread_digest` | Quote-stripped, token-budgeted thread payload |
 | `email_drafts` | Authoritative Drafts listing with `created_at` / `last_modified_at` |

@@ -5,6 +5,21 @@ All notable changes to Courier are documented here. Format loosely based on
 
 ## [Unreleased]
 
+### Fixed
+- **Read surfaces now return `cc` and `bcc`** (closes #92). Write tools
+  already accepted `cc`, but `email_read` and every list/search view
+  returned only `to` and omitted `cc`/`bcc` entirely — so an agent could
+  not tell "nobody was copied" from "not returned", and could not verify
+  a reply-all. `Email.summary()` now includes `cc` and `bcc` in the same
+  shape as `to`, with `[]` when empty and never omitted. `email_inbox`,
+  `email_new`, `email_search`, `email_sent_since`, `email_drafts`,
+  `email_thread`, `email_read`, and `email_thread_digest` all carry
+  those fields. JMAP `Email/get` now requests `bcc` (it already
+  requested `cc`). A JMAP `null` recipient header becomes `[]`; a
+  missing key raises rather than being reported as an empty list.
+  SQLite does not cache email recipients. The Python `Client` library
+  and `courier read` also surface `bcc`.
+
 ## [0.9.6] — 2026-11-03
 
 **Create and organize mailboxes** (closes #89, folds in #80). A new tag

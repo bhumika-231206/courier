@@ -578,7 +578,8 @@ TOOLS = [
             "Default `body_mode=\"snippet\"` returns a 200-char body snippet per "
             "email — triage-surface only. For full body use `email_read(email_id)`. "
             "Use `body_mode=\"none\"` to skip bodies entirely (smallest payload) "
-            "when sender + subject + triage_reason are enough."
+            "when sender + subject + triage_reason are enough. "
+            "Each email includes `to`, `cc`, and `bcc` (`[]` when empty)."
         ),
         inputSchema={
             "type": "object",
@@ -608,7 +609,8 @@ TOOLS = [
             "the 'default' watermark with every other process using this "
             "database — their call hides mail from yours. advance=false "
             "peeks without moving the watermark. First call returns recent "
-            "emails and sets the watermark."
+            "emails and sets the watermark. Each email includes `to`, `cc`, "
+            "and `bcc` (`[]` when empty)."
         ),
         inputSchema={
             "type": "object",
@@ -642,7 +644,8 @@ TOOLS = [
             "`has_been_sent: false` (always — they're drafts). "
             "Use this instead of inferring draft-ness from message state — that "
             "heuristic has produced false positives that flagged sent emails as "
-            "pending."
+            "pending. "
+            "Each draft includes `to`, `cc`, and `bcc` (`[]` when empty)."
         ),
         inputSchema={
             "type": "object",
@@ -662,7 +665,10 @@ TOOLS = [
     ),
     Tool(
         name="email_search",
-        description="Search emails with flexible filters.",
+        description=(
+            "Search emails with flexible filters. Each hit includes "
+            "`to`, `cc`, and `bcc` (`[]` when empty)."
+        ),
         inputSchema={
             "type": "object",
             "properties": {
@@ -688,7 +694,8 @@ TOOLS = [
         description=(
             "List messages from the Sent mailbox sent after a timestamp. "
             "Replaces the manual from:me search pattern for "
-            "'what have I sent recently'."
+            "'what have I sent recently'. Each message includes "
+            "`to`, `cc`, and `bcc` (`[]` when empty)."
         ),
         inputSchema={
             "type": "object",
@@ -707,7 +714,8 @@ TOOLS = [
         description=(
             "Compact, quote-stripped thread payload trimmed to a token budget. "
             "Returns chronological messages with reply-quote noise removed and "
-            "overflow truncated. Replaces manual bodyValues extraction."
+            "overflow truncated. Replaces manual bodyValues extraction. "
+            "Each message includes `to`, `cc`, and `bcc` (`[]` when empty)."
         ),
         inputSchema={
             "type": "object",
@@ -764,7 +772,11 @@ TOOLS = [
     ),
     Tool(
         name="email_read",
-        description="Read a specific email by ID. Returns full body text.",
+        description=(
+            "Read a specific email by ID. Returns full body text plus "
+            "`to`, `cc`, and `bcc` as address lists (`[]` when empty, "
+            "never omitted)."
+        ),
         inputSchema={
             "type": "object",
             "properties": {
@@ -775,7 +787,10 @@ TOOLS = [
     ),
     Tool(
         name="email_thread",
-        description="Get all emails in a thread, chronologically ordered.",
+        description=(
+            "Get all emails in a thread, chronologically ordered. "
+            "Each message includes `to`, `cc`, and `bcc` (`[]` when empty)."
+        ),
         inputSchema={
             "type": "object",
             "properties": {
