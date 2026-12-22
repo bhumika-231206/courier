@@ -77,22 +77,22 @@ def test_migration_preserves_old_rows_as_default_consumer(tmp_path):
     conn.executescript(OLD_SCHEMA)
     conn.execute(
         "INSERT INTO watermarks VALUES (?, ?, ?, ?, ?)",
-        ("u5fbe4046", "P-F", "2026-11-02T18:53:02Z", "Stlikq7gGQB7", "2026-11-02T19:00:07Z"),
+        ("u00000001", "mb-inbox", "2026-11-02T18:53:02Z", "M-example-1", "2026-11-02T19:00:07Z"),
     )
     conn.commit()
     conn.close()
 
     s = StateStore(db)
-    wm = s.get_watermark("u5fbe4046", "P-F")  # default consumer
+    wm = s.get_watermark("u00000001", "mb-inbox")  # default consumer
     assert wm is not None
     assert wm.consumer == "default"
-    assert wm.last_seen_email_id == "Stlikq7gGQB7"
+    assert wm.last_seen_email_id == "M-example-1"
     assert wm.last_seen_date == "2026-11-02T18:53:02Z"
     # Scoped consumers start fresh on the migrated database.
-    assert s.get_watermark("u5fbe4046", "P-F", "sweep-mid") is None
+    assert s.get_watermark("u00000001", "mb-inbox", "sweep-mid") is None
     # And the rebuilt table accepts scoped writes.
-    s.set_watermark("u5fbe4046", "P-F", "2026-11-02T19:08:00Z", "x", consumer="sweep-mid")
-    assert len(s.list_watermarks("u5fbe4046")) == 2
+    s.set_watermark("u00000001", "mb-inbox", "2026-11-02T19:08:00Z", "x", consumer="sweep-mid")
+    assert len(s.list_watermarks("u00000001")) == 2
 
 
 def test_migration_is_idempotent(tmp_path):

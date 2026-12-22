@@ -1410,7 +1410,7 @@ TOOLS = [
             "EXISTING one is returned with created=false and is not renamed. "
             "New mailboxes are subscribed by default so they show in Fastmail "
             "web and iOS; pass subscribe=false to opt out. parent accepts a "
-            "mailbox ID, name, or path ('01-Projects/Cargill'); omit for top "
+            "mailbox ID, name, or path ('01-Projects/Acme'); omit for top "
             "level. name is a single leaf (no '/'). Names that collide with a "
             "system mailbox (Inbox, Sent, Drafts, Trash, Junk, Archive...) at "
             "top level are refused. There is no delete tool: removing a "
@@ -1435,7 +1435,7 @@ TOOLS = [
         description=(
             "Rename, move, or change subscription of an existing mailbox (#89). "
             "The mailbox id never changes. mailbox accepts an ID, name, or path "
-            "('01-Projects/Cargill'). parent moves it (ID, name, or path; empty "
+            "('01-Projects/Acme'). parent moves it (ID, name, or path; empty "
             "string moves to top level; omit to leave unchanged). A rename or "
             "move that collides with another mailbox under the destination "
             "parent is refused. System mailboxes (any with a role: inbox, sent, "

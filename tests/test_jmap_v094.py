@@ -18,8 +18,8 @@ DRAFT_PROPS = {
     "keywords": {"$draft": True},
     "mailboxIds": {"mb-drafts": True},
     "from": [{"email": "assistant@example.com", "name": "Assistant"}],
-    "to": [{"email": "amy@example.com", "name": "Amy"}],
-    "cc": [{"email": "tom@example.com"}],
+    "to": [{"email": "alice@example.com", "name": "Alice"}],
+    "cc": [{"email": "bob@example.com"}],
     "subject": "Re: pilot edits",
     "messageId": ["<msg-1@example.com>"],
     "inReplyTo": ["<orig-9@example.com>"],
@@ -31,7 +31,7 @@ DRAFT_PROPS = {
     ],
     "bodyValues": {
         "t1": {"value": "plain twin"},
-        "h1": {"value": "<p>Hi Amy</p>"},
+        "h1": {"value": "<p>Hi Alice</p>"},
     },
 }
 
@@ -126,7 +126,7 @@ async def test_update_body_only_carries_everything_else():
         [["Email/set", {"destroyed": ["d-1"]}, "0"]],
     ])
     out = await JMAPClient.update_draft(
-        client, "d-1", body="<p>Hi Amy — with the extra paragraph.</p>",
+        client, "d-1", body="<p>Hi Alice — with the extra paragraph.</p>",
     )
     assert out == {"draft_id": "d-2", "replaced_draft_id": "d-1"}
 
@@ -143,7 +143,7 @@ async def test_update_body_only_carries_everything_else():
     assert obj["attachments"][0]["blobId"] == "B9"
     # Format inferred from the stored draft: HTML stays HTML.
     assert obj["htmlBody"] is not None
-    assert obj["bodyValues"]["html"]["value"].startswith("<p>Hi Amy — with")
+    assert obj["bodyValues"]["html"]["value"].startswith("<p>Hi Alice — with")
     assert obj["keywords"] == {"$draft": True}
     assert obj["mailboxIds"] == {"mb-drafts": True}
 

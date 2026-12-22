@@ -50,7 +50,7 @@ def test_create_event_escapes_description_injection():
     saved = {}
 
     cal = MagicMock()
-    cal.courier_name = "Hi-Team"
+    cal.courier_name = "Example-Team"
 
     def save_event(ical):
         saved["ical"] = ical
@@ -112,7 +112,7 @@ def test_update_does_not_mutate_caller_fields():
 ICS_WITH_PARTSTAT = (
     "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:ps-1\r\n"
     "ORGANIZER;CN=Jim:mailto:jim@example.com\r\n"
-    "ATTENDEE;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:rob@example.com\r\n"
+    "ATTENDEE;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:alice@example.com\r\n"
     "ATTENDEE;PARTSTAT=declined;CN=Lee:mailto:lee@example.com\r\n"
     "ATTENDEE;RSVP=TRUE:mailto:silent@example.com\r\n"
     "END:VEVENT\r\nEND:VCALENDAR"
@@ -124,11 +124,11 @@ def test_collect_partstat_from_raw_ical():
         None, ICS_WITH_PARTSTAT,
     )
     assert attendees == [
-        "rob@example.com", "lee@example.com", "silent@example.com",
+        "alice@example.com", "lee@example.com", "silent@example.com",
     ]
     assert organizer == "jim@example.com"
     assert status == {
-        "rob@example.com": "ACCEPTED",
+        "alice@example.com": "ACCEPTED",
         "lee@example.com": "DECLINED",  # lowercase in source → normalized
     }
     assert "silent@example.com" not in status  # no PARTSTAT → absent, not guessed
@@ -136,15 +136,15 @@ def test_collect_partstat_from_raw_ical():
 
 def test_collect_partstat_from_vobject_fallback():
     att = SimpleNamespace(
-        value="mailto:rob@example.com", params={"PARTSTAT": ["TENTATIVE"]},
+        value="mailto:alice@example.com", params={"PARTSTAT": ["TENTATIVE"]},
     )
     comp = MagicMock()
     comp.contents = {"attendee": [att], "organizer": []}
     attendees, organizer, status = CalDAVClient._collect_attendees_and_organizer(
         comp, None,
     )
-    assert attendees == ["rob@example.com"]
-    assert status == {"rob@example.com": "TENTATIVE"}
+    assert attendees == ["alice@example.com"]
+    assert status == {"alice@example.com": "TENTATIVE"}
 
 
 def test_summary_dict_includes_attendee_status_when_present():
@@ -153,11 +153,11 @@ def test_summary_dict_includes_attendee_status_when_present():
         uid="u", summary="s",
         start=datetime(2026, 11, 3, 15, 0, tzinfo=timezone.utc),
         end=datetime(2026, 11, 3, 16, 0, tzinfo=timezone.utc),
-        attendees=["rob@example.com"],
-        attendee_status={"rob@example.com": "ACCEPTED"},
+        attendees=["alice@example.com"],
+        attendee_status={"alice@example.com": "ACCEPTED"},
     )
     d = e.summary_dict()
-    assert d["attendee_status"] == {"rob@example.com": "ACCEPTED"}
+    assert d["attendee_status"] == {"alice@example.com": "ACCEPTED"}
     e2 = Event(
         uid="u2", summary="s",
         start=e.start, end=e.end,
@@ -171,8 +171,8 @@ def test_summary_dict_includes_attendee_status_when_present():
 def test_cal_name_prefers_attached_name_never_dot_name():
     c = _client()
     cal = MagicMock()
-    cal.courier_name = "Hi-Team"
-    assert c._cal_name(cal) == "Hi-Team"
+    cal.courier_name = "Example-Team"
+    assert c._cal_name(cal) == "Example-Team"
     # Foreign Calendar object (not built by our discovery): URL-tail fallback,
     # and the deprecated .name property is never read.
     foreign = SimpleNamespace(url="https://caldav.example/cal/work-stuff/")
@@ -184,7 +184,7 @@ def test_get_events_uses_search_not_date_search():
     from datetime import datetime, timezone
     c = _client()
     cal = MagicMock(spec=["search", "url"])  # no date_search attribute at all
-    cal.courier_name = "Hi-Team"
+    cal.courier_name = "Example-Team"
     cal.search.return_value = []
     c._calendars = [cal]
     c.get_events(

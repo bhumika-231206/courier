@@ -12,9 +12,9 @@ MAILBOXES = [
     {"id": "mb-sent", "name": "Sent", "role": "sent", "parentId": None, "isSubscribed": True},
     {"id": "mb-proj", "name": "01-Projects", "role": None, "parentId": None,
      "isSubscribed": True},
-    {"id": "mb-carg", "name": "Cargill", "role": None, "parentId": "mb-proj",
+    {"id": "mb-globex", "name": "Globex", "role": None, "parentId": "mb-proj",
      "isSubscribed": True},
-    {"id": "mb-hi", "name": "Hi Team", "role": None, "parentId": "mb-proj",
+    {"id": "mb-ex", "name": "Example Team", "role": None, "parentId": "mb-proj",
      "isSubscribed": False},
     {"id": "mb-other", "name": "Other", "role": None, "parentId": None, "isSubscribed": True},
 ]
@@ -79,24 +79,27 @@ async def test_create_stores_trimmed_collapsed_name():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("variant", ["hi team", " Hi  Team ", "HI TEAM", "Hi Team"])
+@pytest.mark.parametrize(
+    "variant",
+    ["example team", " Example  Team ", "EXAMPLE TEAM", "Example Team"],
+)
 async def test_create_duplicate_variants_return_existing(variant):
     c = _client()
     out = await JMAPClient.mailbox_create(c, variant, parent="01-Projects")
     assert c.set_calls == []  # no Mailbox/set at all
-    assert out["id"] == "mb-hi"
-    assert out["name"] == "Hi Team"  # not renamed to the new spelling
-    assert out["path"] == "01-Projects/Hi Team"
+    assert out["id"] == "mb-ex"
+    assert out["name"] == "Example Team"  # not renamed to the new spelling
+    assert out["path"] == "01-Projects/Example Team"
     assert out["created"] is False
 
 
 @pytest.mark.asyncio
 async def test_create_same_name_different_parent_creates_new():
     c = _client(_created("new-2"))
-    out = await JMAPClient.mailbox_create(c, "Cargill")  # exists only under 01-Projects
-    assert c.set_calls[0][1]["create"]["new"]["name"] == "Cargill"
+    out = await JMAPClient.mailbox_create(c, "Globex")  # exists only under 01-Projects
+    assert c.set_calls[0][1]["create"]["new"]["name"] == "Globex"
     assert "parentId" not in c.set_calls[0][1]["create"]["new"]
-    assert out["created"] is True and out["path"] == "Cargill"
+    assert out["created"] is True and out["path"] == "Globex"
 
 
 @pytest.mark.asyncio
@@ -112,9 +115,9 @@ async def test_create_parent_by_name_or_id(parent):
 @pytest.mark.asyncio
 async def test_create_parent_by_path():
     c = _client(_created("new-4"))
-    out = await JMAPClient.mailbox_create(c, "Notes", parent="01-Projects/Cargill")
-    assert c.set_calls[0][1]["create"]["new"]["parentId"] == "mb-carg"
-    assert out["path"] == "01-Projects/Cargill/Notes"
+    out = await JMAPClient.mailbox_create(c, "Notes", parent="01-Projects/Globex")
+    assert c.set_calls[0][1]["create"]["new"]["parentId"] == "mb-globex"
+    assert out["path"] == "01-Projects/Globex/Notes"
 
 
 @pytest.mark.asyncio
@@ -194,27 +197,27 @@ async def test_create_method_level_error_not_silent():
 
 @pytest.mark.asyncio
 async def test_update_rename_keeps_id():
-    c = _client({"updated": {"mb-carg": None}})
-    out = await JMAPClient.mailbox_update(c, "01-Projects/Cargill", name="  Cargill   Corp ")
-    assert c.set_calls[0][1]["update"] == {"mb-carg": {"name": "Cargill Corp"}}
-    assert out["id"] == "mb-carg"
-    assert out["path"] == "01-Projects/Cargill Corp"
+    c = _client({"updated": {"mb-globex": None}})
+    out = await JMAPClient.mailbox_update(c, "01-Projects/Globex", name="  Globex   Corp ")
+    assert c.set_calls[0][1]["update"] == {"mb-globex": {"name": "Globex Corp"}}
+    assert out["id"] == "mb-globex"
+    assert out["path"] == "01-Projects/Globex Corp"
     assert out["updated_fields"] == ["name"]
 
 
 @pytest.mark.asyncio
 async def test_update_case_only_rename_of_self_allowed():
-    c = _client({"updated": {"mb-carg": None}})
-    out = await JMAPClient.mailbox_update(c, "mb-carg", name="CARGILL")
-    assert out["name"] == "CARGILL"
+    c = _client({"updated": {"mb-globex": None}})
+    out = await JMAPClient.mailbox_update(c, "mb-globex", name="GLOBEX")
+    assert out["name"] == "GLOBEX"
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("flag", [True, False])
 async def test_update_subscribe_toggle(flag):
-    c = _client({"updated": {"mb-hi": None}})
-    out = await JMAPClient.mailbox_update(c, "mb-hi", subscribe=flag)
-    assert c.set_calls[0][1]["update"] == {"mb-hi": {"isSubscribed": flag}}
+    c = _client({"updated": {"mb-ex": None}})
+    out = await JMAPClient.mailbox_update(c, "mb-ex", subscribe=flag)
+    assert c.set_calls[0][1]["update"] == {"mb-ex": {"isSubscribed": flag}}
     assert out["isSubscribed"] is flag
     assert out["updated_fields"] == ["isSubscribed"]
 
@@ -225,10 +228,10 @@ async def test_update_move_to_parent_and_to_top_level():
     out = await JMAPClient.mailbox_update(c, "Other", parent="01-Projects")
     assert c.set_calls[0][1]["update"] == {"mb-other": {"parentId": "mb-proj"}}
     assert out["path"] == "01-Projects/Other"
-    c2 = _client({"updated": {"mb-carg": None}})
-    out2 = await JMAPClient.mailbox_update(c2, "mb-carg", parent="")
-    assert c2.set_calls[0][1]["update"] == {"mb-carg": {"parentId": None}}
-    assert out2["path"] == "Cargill" and out2["parent_id"] == ""
+    c2 = _client({"updated": {"mb-globex": None}})
+    out2 = await JMAPClient.mailbox_update(c2, "mb-globex", parent="")
+    assert c2.set_calls[0][1]["update"] == {"mb-globex": {"parentId": None}}
+    assert out2["path"] == "Globex" and out2["parent_id"] == ""
 
 
 @pytest.mark.asyncio
@@ -244,17 +247,17 @@ async def test_update_refused_on_role_mailbox(target):
 async def test_update_rename_colliding_with_sibling_refused():
     c = _client()
     with pytest.raises(ValueError, match="already exists"):
-        await JMAPClient.mailbox_update(c, "mb-carg", name=" hi   team")
+        await JMAPClient.mailbox_update(c, "mb-globex", name=" example   team")
     assert c.set_calls == []
 
 
 @pytest.mark.asyncio
 async def test_update_move_colliding_with_sibling_refused():
-    mbs = [*MAILBOXES, {"id": "mb-hi2", "name": "hi team", "role": None,
+    mbs = [*MAILBOXES, {"id": "mb-ex2", "name": "example team", "role": None,
                         "parentId": None, "isSubscribed": True}]
     c = _client(mailboxes=mbs)
     with pytest.raises(ValueError, match="already exists"):
-        await JMAPClient.mailbox_update(c, "mb-hi", parent="")
+        await JMAPClient.mailbox_update(c, "mb-ex", parent="")
     assert c.set_calls == []
 
 
@@ -269,27 +272,27 @@ async def test_update_rename_to_role_name_at_top_level_refused():
 async def test_update_move_under_own_child_refused():
     c = _client()
     with pytest.raises(ValueError, match="own subfolders"):
-        await JMAPClient.mailbox_update(c, "mb-proj", parent="01-Projects/Cargill")
+        await JMAPClient.mailbox_update(c, "mb-proj", parent="01-Projects/Globex")
 
 
 @pytest.mark.asyncio
 async def test_update_requires_a_change():
     c = _client()
     with pytest.raises(ValueError, match="at least one"):
-        await JMAPClient.mailbox_update(c, "mb-carg")
+        await JMAPClient.mailbox_update(c, "mb-globex")
 
 
 @pytest.mark.asyncio
 async def test_update_name_with_slash_rejected():
     c = _client()
     with pytest.raises(ValueError, match="path separator"):
-        await JMAPClient.mailbox_update(c, "mb-carg", name="a/b")
+        await JMAPClient.mailbox_update(c, "mb-globex", name="a/b")
 
 
 @pytest.mark.asyncio
 async def test_update_forbidden_surfaces_permission_error():
-    c = _client({"notUpdated": {"mb-carg": {"type": "forbidden"}}})
+    c = _client({"notUpdated": {"mb-globex": {"type": "forbidden"}}})
     with pytest.raises(RuntimeError) as ei:
-        await JMAPClient.mailbox_update(c, "mb-carg", subscribe=False)
+        await JMAPClient.mailbox_update(c, "mb-globex", subscribe=False)
     assert "forbidden" in str(ei.value)
     assert "lacks permission to modify mailboxes" in str(ei.value)

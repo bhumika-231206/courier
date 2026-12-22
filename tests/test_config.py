@@ -202,17 +202,17 @@ class TestDelegateAccounts:
                     username="colleague@example.com",
                 ),
                 AccountConfig(
-                    account_id="linda",
+                    account_id="carol",
                     provider="fastmail",
                     api_token="",
                     app_password="pw-l",
-                    username="linda@example.com",
+                    username="carol@example.com",
                 ),
             ],
         )
         cfg.save(tmp_config)
         loaded = CourierConfig.load(tmp_config)
-        assert [d.account_id for d in loaded.delegate_accounts] == ["colleague", "linda"]
+        assert [d.account_id for d in loaded.delegate_accounts] == ["colleague", "carol"]
 
 
 class TestGetConfigDir:
